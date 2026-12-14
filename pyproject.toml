@@ -1,9 +1,19 @@
 [project]
 name = "apartment-booking-cicd"
 version = "0.1.0"
-description = "Add your description here"
+description = "Apartment booking backend for the Continuous Integration and Delivery course"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "typer>=0.29.3",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
