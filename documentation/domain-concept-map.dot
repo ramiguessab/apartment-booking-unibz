@@ -1,0 +1,51 @@
+digraph domain_concept_map {
+  graph [
+    rankdir="TB"
+    bgcolor="#F7F3EA"
+    pad="0.55"
+    nodesep="0.75"
+    ranksep="0.95"
+    splines="true"
+    dpi="200"
+    fontname="DejaVu Sans"
+    labelloc="t"
+    labeljust="l"
+    label=<
+  <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0">
+    <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="32" COLOR="#1F2933"><B>Apartment Booking</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="17" COLOR="#52606D">Domain concept map  ·  concepts are nouns, arrow labels are relationships</FONT></TD></TR>
+    <TR><TD ALIGN="LEFT" HEIGHT="26"><FONT POINT-SIZE="13" COLOR="#8A5A12">Business rule: two active bookings for the same apartment must not overlap.</FONT></TD></TR>
+  </TABLE>
+>
+  ];
+  node [
+    shape="box"
+    style="rounded,filled"
+    fontname="DejaVu Sans"
+    fontsize="20"
+    fontcolor="#1F2933"
+    penwidth="2.2"
+    margin="0.32,0.24"
+  ];
+  edge [
+    fontname="DejaVu Sans"
+    fontsize="13"
+    color="#52606D"
+    fontcolor="#3E4C59"
+    penwidth="1.8"
+    arrowsize="0.8"
+  ];
+
+  User [label="User", fillcolor="#DCE9F7", color="#3B6EA5"];
+  Apartment [label="Apartment", fillcolor="#D7EFE6", color="#2E7D64"];
+  Booking [label="Booking", fillcolor="#FBE7C6", color="#B7791F"];
+  DateRange [label="Date Range", fillcolor="#E8E1F5", color="#6B4FA0"];
+  Address [label="Address", fillcolor="#EDEDED", color="#6B7280"];
+
+  User -> Apartment [label="manages"];
+  User -> Booking [label="creates"];
+  Booking -> Apartment [label="reserves"];
+  Booking -> DateRange [label="covers"];
+  Apartment -> DateRange [label="is available during"];
+  Apartment -> Address [label="is located at"];
+}
