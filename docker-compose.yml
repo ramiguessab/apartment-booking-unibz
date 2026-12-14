@@ -1,0 +1,14 @@
+name: apartment-booking
+
+services:
+  booking:
+    build:
+      context: .
+    image: apartment-booking:local
+    environment:
+      APARTMENT_BOOKING_DB: /data/booking.db
+    volumes:
+      - booking-data:/data
+
+volumes:
+  booking-data:

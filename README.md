@@ -27,6 +27,7 @@ The concept map and its regeneration instructions are in
 - [uv](https://docs.astral.sh/uv/) for dependency management
 - SQLite, included in the Python standard library
 - Graphviz, only needed to regenerate the concept-map image
+- Docker Engine with Compose v2, only needed for the container workflow
 
 ## Setup
 
@@ -81,6 +82,47 @@ $ python booking.py booking list
 ID  APARTMENT       FROM        TO          STATUS
 --  --------------  ----------  ----------  ------
 1   1 (Sunny Loft)  2026-07-01  2026-07-10  active
+```
+
+## Docker
+
+The image installs the locked dependencies with uv and runs the same CLI. The
+SQLite database is stored in a named volume, so it survives one-off containers.
+
+```bash
+# Build the image.
+docker compose build
+
+# Run any command from the reference below.
+docker compose run --rm booking --help
+docker compose run --rm booking apartment add \
+  --name "Sunny Loft" --address "Via Roma 1, Bolzano"
+docker compose run --rm booking apartment list
+docker compose run --rm booking booking create \
+  --apartment 1 --from 2026-07-01 --to 2026-07-10
+```
+
+The Compose project is named `apartment-booking`, and its data volume is
+`apartment-booking_booking-data`. Reset the database with:
+
+```bash
+docker compose down -v
+```
+
+The entrypoint starts as root only to make the mounted data directory writable,
+then runs the CLI as UID/GID 10001. To use a host directory instead of the named
+volume, mount it explicitly:
+
+```bash
+mkdir -p data
+docker compose run --rm -v "$PWD/data:/data" booking apartment list
+```
+
+Without Compose:
+
+```bash
+docker build -t apartment-booking .
+docker run --rm -v apartment-booking-data:/data apartment-booking --help
 ```
 
 ## Command reference
@@ -161,6 +203,9 @@ documentation/
   domain-concept-map.dot           Generated Graphviz source
   scripts/generate_concept_map.py  Small script that draws the map
 tests/                             pytest suite
+Dockerfile                         Python 3.14 + locked dependencies
+docker-compose.yml                 CLI service with a persistent SQLite volume
+docker-entrypoint.sh               Data-directory setup and privilege drop
 ```
 
 ## Assumptions
