@@ -51,7 +51,7 @@ class DateRange:
 
     def overlaps(self, other: DateRange) -> bool:
         """Return whether two half-open ranges share at least one night."""
-        return self.start <= other.end and other.start <= self.end
+        return self.start < other.end and other.start < self.end
 
     def __str__(self) -> str:
         return f"{self.start.isoformat()} to {self.end.isoformat()}"
