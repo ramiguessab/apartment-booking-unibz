@@ -33,6 +33,12 @@ class BookingService:
     def list_apartments(self) -> list[Apartment]:
         return self.store.list_apartments()
 
+    def get_apartment(self, apartment_id: int) -> Apartment:
+        apartment = self.store.get_apartment(apartment_id)
+        if apartment is None:
+            raise NotFoundError(f"Apartment {apartment_id} not found.")
+        return apartment
+
     def add_apartment(self, name: str, address: str) -> Apartment:
         return self.store.add_apartment(
             validate_text(name, "apartment name"),
@@ -48,7 +54,7 @@ class BookingService:
     ) -> Apartment:
         if name is None and address is None:
             raise ValidationError(
-                "Provide at least one of --name or --address to update."
+                "Provide at least one of name or address to update."
             )
 
         if self.store.get_apartment(apartment_id) is None:
@@ -80,6 +86,12 @@ class BookingService:
     # ------------------------------------------------------------------
     # Bookings
     # ------------------------------------------------------------------
+    def get_booking(self, booking_id: int) -> Booking:
+        booking = self.store.get_booking(booking_id)
+        if booking is None:
+            raise NotFoundError(f"Booking {booking_id} not found.")
+        return booking
+
     def list_bookings(
         self,
         *,
@@ -142,7 +154,7 @@ class BookingService:
             )
         if start is None and end is None:
             raise ValidationError(
-                "Provide at least one of --from or --to to change a booking."
+                "Provide at least one of start_date or end_date to change a booking."
             )
 
         date_range = DateRange(

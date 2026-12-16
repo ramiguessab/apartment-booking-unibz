@@ -1,9 +1,11 @@
 # Apartment Booking
 
-Backend-only implementation of the **apartment booking** project case for the
-Continuous Integration and Delivery course. The API is a command-line interface
-(no graphical user interface) and data is stored in SQLite, so it survives
-application restarts.
+Web application and resource-oriented REST API for the **apartment booking**
+project case of the Continuous Integration and Delivery course. A static
+HTML/CSS/JavaScript frontend served by nginx calls the FastAPI REST API, so
+users manage apartments, search availability, and manage bookings from the
+browser or JSON API calls without command-line input. Data is stored in SQLite
+and survives application and container restarts.
 
 ![Apartment booking domain concept map](documentation/domain-concept-map.png)
 
@@ -26,193 +28,335 @@ The concept map and its regeneration instructions are in
 - Python **3.14** (pinned in `.python-version`)
 - [uv](https://docs.astral.sh/uv/) for dependency management
 - SQLite, included in the Python standard library
+- Docker Engine with Compose v2, for the full static-frontend + nginx + API stack
 - Graphviz, only needed to regenerate the concept-map image
-- Docker Engine with Compose v2, only needed for the container workflow
 
-## Setup
+## Fresh checkout: start, use, and stop
 
-```bash
-uv sync
-```
-
-This creates `.venv` and installs Typer plus the development dependencies
-(pytest).
-
-## Quick start
-
-The entry point is `booking.py` at the repository root. Run it with
-`uv run python booking.py ...` (or activate `.venv` and use
-`python booking.py ...`).
+### Full application with Docker Compose
 
 ```bash
-# Show the top-level command groups.
-uv run python booking.py --help
+# 1. Build and start the API and nginx static frontend in the background.
+docker compose up --build -d
 
-# Add two apartments.
-uv run python booking.py apartment add \
-  --name "Sunny Loft" --address "Via Roma 1, Bolzano"
-uv run python booking.py apartment add \
-  --name "Mountain View" --address "Via Dolomiti 7, Bolzano"
+# 2. Check that it is healthy.
+curl http://localhost:8000/health
+# {"status":"ok"}
 
-uv run python booking.py apartment list
+# 3. Open the web application in a browser:
+#    http://localhost:8000/
 
-# Book the first apartment for a week.
-uv run python booking.py booking create \
-  --apartment 1 --from 2026-07-01 --to 2026-07-10
-
-# Search for a free apartment during an overlapping range.
-uv run python booking.py apartment search \
-  --from 2026-07-05 --to 2026-07-08
-
-# Try to double-book: this exits with code 1 and an explanatory error.
-uv run python booking.py booking create \
-  --apartment 1 --from 2026-07-09 --to 2026-07-12
+# 4. Stop the application (the SQLite volume is preserved).
+docker compose down
 ```
 
-Example output:
+The application is available at:
 
-```text
-$ python booking.py apartment list
-ID  NAME           ADDRESS
---  -------------  -----------------------
-1   Sunny Loft     Via Roma 1, Bolzano
-2   Mountain View  Via Dolomiti 7, Bolzano
+| What | Address |
+| --- | --- |
+| Static web frontend | <http://localhost:8000/> |
+| REST API | <http://localhost:8000/api/...> |
+| Interactive API documentation | <http://localhost:8000/docs> |
+| ReDoc | <http://localhost:8000/redoc> |
+| OpenAPI JSON | <http://localhost:8000/openapi.json> |
+| Health check | <http://localhost:8000/health> |
 
-$ python booking.py booking list
-ID  APARTMENT       FROM        TO          STATUS
---  --------------  ----------  ----------  ------
-1   1 (Sunny Loft)  2026-07-01  2026-07-10  active
-```
+Docker Compose runs two services:
 
-## Docker
+- `web` — nginx serving the static files in `frontend/` on port 80, published
+  as `http://localhost:8000`, and reverse-proxying `/api/`, `/health`,
+  `/openapi.json`, `/docs`, and `/redoc` to the API service.
+- `api` — the FastAPI application on internal port 8000 with the persistent
+  SQLite volume `booking-data:/data`.
 
-The image installs the locked dependencies with uv and runs the same CLI. The
-SQLite database is stored in a named volume, so it survives one-off containers.
-
-```bash
-# Build the image.
-docker compose build
-
-# Run any command from the reference below.
-docker compose run --rm booking --help
-docker compose run --rm booking apartment add \
-  --name "Sunny Loft" --address "Via Roma 1, Bolzano"
-docker compose run --rm booking apartment list
-docker compose run --rm booking booking create \
-  --apartment 1 --from 2026-07-01 --to 2026-07-10
-```
-
-The Compose project is named `apartment-booking`, and its data volume is
-`apartment-booking_booking-data`. Reset the database with:
+The Compose project is named `apartment-booking`; its data volume is
+`apartment-booking_booking-data`. Reset all data with:
 
 ```bash
 docker compose down -v
 ```
 
-The entrypoint starts as root only to make the mounted data directory writable,
-then runs the CLI as UID/GID 10001. To use a host directory instead of the named
-volume, mount it explicitly:
+To run a one-off command (for example the retained CLI) in the same API image
+and volume:
 
 ```bash
-mkdir -p data
-docker compose run --rm -v "$PWD/data:/data" booking apartment list
+docker compose run --rm api python booking.py --help
 ```
 
-Without Compose:
+The API container entrypoint starts as root only to make the mounted `/data`
+directory writable, then runs as UID/GID 10001.
+
+### API-only local run (development)
 
 ```bash
-docker build -t apartment-booking .
-docker run --rm -v apartment-booking-data:/data apartment-booking --help
+# Install locked dependencies and development tools.
+uv sync
+
+# Start just the FastAPI API on port 8000.
+uv run uvicorn apartment_booking.web:app --host 0.0.0.0 --port 8000
+
+# Stop it with Ctrl+C.
 ```
 
-## Command reference
+This serves the REST API, `/docs`, `/redoc`, and `/openapi.json` directly at
+`http://localhost:8000`. Use Docker Compose above to run the browser frontend
+through nginx.
 
-All commands are grouped under `apartment` and `booking`.
+### Local data location
 
-### Apartments
-
-| Command | Description |
-| --- | --- |
-| `apartment list` | List all apartments that are currently available in the catalogue. |
-| `apartment add --name NAME --address ADDRESS` | Add an apartment. |
-| `apartment update ID [--name NAME] [--address ADDRESS]` | Update one or both fields. At least one option is required. |
-| `apartment remove ID` | Remove an apartment. Refused while it has active bookings. |
-| `apartment search --from DATE --to DATE` | List apartments with no active booking overlapping the range. |
-
-### Bookings
-
-| Command | Description |
-| --- | --- |
-| `booking list [--apartment ID] [--status active\|cancelled\|all]` | List bookings; `--status` defaults to `all`. |
-| `booking create --apartment ID --from DATE --to DATE` | Create a booking. Rejects overlaps with active bookings. |
-| `booking change ID [--from DATE] [--to DATE]` | Change one or both dates of an active booking. |
-| `booking cancel ID` | Cancel an active booking and keep it for history. |
-
-Dates use the strict `YYYY-MM-DD` format. The date range is **half-open**:
-`--from 2026-07-01 --to 2026-07-10` covers the nights of 1–9 July, so another
-booking may start on 10 July.
-
-### Exit codes and errors
-
-- `0` — success.
-- `1` — a domain error: unknown ID, invalid input, overlap, or an operation
-  that is not allowed in the current state. A message is written to stderr.
-- `2` — a command-line usage error (for example, a missing required option).
-
-## Persistence
-
-The application uses a SQLite database. By default it is `booking.db` in the
-current working directory. Override the location with an environment variable:
+By default SQLite uses `booking.db` in the current working directory. Override
+it with:
 
 ```bash
 export APARTMENT_BOOKING_DB=/path/to/booking.db
 ```
 
-The schema is created automatically on first use:
+In Docker Compose, `APARTMENT_BOOKING_DB=/data/booking.db` is stored in the
+persistent named volume.
+
+## Run the tests
+
+```bash
+uv sync
+uv run pytest
+```
+
+The suite covers the domain and service rules, the CLI, the JSON REST API,
+static frontend/nginx contract checks, persistence across app instances, and
+OpenAPI specification completeness/parity. It currently has 81 tests.
+
+## Static frontend
+
+The browser UI lives in [`frontend/`](frontend/) as plain static files, with no
+JavaScript framework or build step. Apartments and bookings are separate pages:
+
+- `/` (`index.html`) — landing page linking to both workflows.
+- `/apartments` (`apartments.html`) — apartments, availability search, add,
+  edit, and remove.
+- `/bookings` (`bookings.html`) — bookings, filters, create, change dates, and
+  cancel.
+- `apartments.js` / `bookings.js` — page-specific REST API calls using
+  `fetch()`.
+- `common.js` — shared API/error helpers.
+- `style.css` — page styling.
+- `default.conf` — nginx static serving (extensionless `/apartments` and
+  `/bookings` routes) and `/api/` reverse proxy.
+- `Dockerfile` — builds the nginx image.
+
+Supported workflows:
+
+- List apartments, search availability by date range, add, edit, and remove
+  apartments.
+- List/filter bookings, create bookings, change dates, and cancel bookings.
+- API validation and conflict errors (for example overlapping bookings or
+  removing an apartment with active bookings) are displayed directly in the
+  page.
+
+All requests use relative `/api/...` URLs, so nginx serves the frontend and API
+from the same origin and no CORS configuration is required.
+
+## REST API
+
+Base URL: `http://localhost:8000/api`
+
+`GET /api` (and `/api/`) returns a JSON index with the API name, version,
+documentation links, and resource paths:
+
+```json
+{
+  "name": "Apartment Booking API",
+  "version": "1.0.0",
+  "documentation": "/docs",
+  "openapi": "/openapi.json",
+  "resources": {
+    "apartments": "/api/apartments",
+    "bookings": "/api/bookings"
+  }
+}
+```
+
+| Method | URL | Purpose | Success | Errors |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/apartments` | List active apartments. Optional paired `available_from` and `available_to` query parameters filter by availability. | `200` | `400` invalid/partial dates |
+| `POST` | `/api/apartments` | Create apartment from `{name, address}`. | `201` + `Location` | `400` validation |
+| `GET` | `/api/apartments/{apartment_id}` | View one active apartment. | `200` | `400`, `404` |
+| `PATCH` | `/api/apartments/{apartment_id}` | Update `name` and/or `address`. At least one field is required. | `200` | `400`, `404` |
+| `DELETE` | `/api/apartments/{apartment_id}` | Remove an apartment. | `204` | `400`, `404`, `409` active bookings |
+| `GET` | `/api/bookings` | List bookings. Optional query parameters `apartment_id` and `status=active\|cancelled\|all` (default `all`). | `200` | `400`, `404` unknown apartment filter |
+| `POST` | `/api/bookings` | Create booking from `{apartment_id, start_date, end_date}`. | `201` + `Location` | `400`, `404`, `409` overlap |
+| `GET` | `/api/bookings/{booking_id}` | View one booking. | `200` | `400`, `404` |
+| `PATCH` | `/api/bookings/{booking_id}` | Change `start_date` and/or `end_date` of an active booking. | `200` | `400`, `404`, `409` overlap/cancelled |
+| `POST` | `/api/bookings/{booking_id}/cancel` | Cancel an active booking and keep it for history. | `200` | `400`, `404`, `409` already cancelled |
+
+Dates use the strict `YYYY-MM-DD` format. Ranges are **half-open**:
+`2026-07-01` to `2026-07-10` covers the nights of 1–9 July, so another booking
+may start on 10 July.
+
+Example responses:
+
+```json
+{
+  "id": 1,
+  "name": "Sunny Loft",
+  "address": "Via Roma 1, Bolzano"
+}
+```
+
+```json
+{
+  "id": 1,
+  "apartment_id": 1,
+  "apartment_name": "Sunny Loft",
+  "start_date": "2026-07-01",
+  "end_date": "2026-07-10",
+  "status": "active"
+}
+```
+
+### Errors
+
+Errors use one JSON envelope:
+
+```json
+{
+  "error": {
+    "code": "conflict",
+    "message": "Apartment 1 is already booked from 2026-07-01 to 2026-07-10 (booking 1)."
+  }
+}
+```
+
+- `400` — `validation_error`: invalid/blank fields, bad date format, invalid
+  range, invalid status/filter, malformed or schema-invalid JSON.
+- `404` — `not_found`: apartment or booking does not exist.
+- `409` — `conflict`: overlapping active booking, removing an apartment with
+  active bookings, changing/cancelling a cancelled booking.
+
+### Try the API with curl
+
+```bash
+# Add two apartments.
+curl -i -X POST http://localhost:8000/api/apartments \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Sunny Loft","address":"Via Roma 1, Bolzano"}'
+curl -i -X POST http://localhost:8000/api/apartments \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Mountain View","address":"Via Dolomiti 7, Bolzano"}'
+
+# List apartments.
+curl http://localhost:8000/api/apartments
+
+# Book apartment 1 for a week.
+curl -i -X POST http://localhost:8000/api/bookings \
+  -H 'Content-Type: application/json' \
+  -d '{"apartment_id":1,"start_date":"2026-07-01","end_date":"2026-07-10"}'
+
+# Attempt to double-book: returns 409 with the conflict envelope.
+curl -i -X POST http://localhost:8000/api/bookings \
+  -H 'Content-Type: application/json' \
+  -d '{"apartment_id":1,"start_date":"2026-07-09","end_date":"2026-07-12"}'
+
+# Search availability during an overlapping range.
+curl 'http://localhost:8000/api/apartments?available_from=2026-07-05&available_to=2026-07-08'
+
+# Update an apartment and change a booking.
+curl -X PATCH http://localhost:8000/api/apartments/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Sunny Studio"}'
+curl -X PATCH http://localhost:8000/api/bookings/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"end_date":"2026-07-12"}'
+
+# Cancel a booking, then remove an apartment with no active bookings.
+curl -X POST http://localhost:8000/api/bookings/1/cancel
+curl -i -X DELETE http://localhost:8000/api/apartments/1
+```
+
+## OpenAPI specification
+
+The API contract is documented with endpoint summaries, parameters, request
+and response schemas, examples, and error responses:
+
+- Committed specification: [`documentation/openapi.json`](documentation/openapi.json)
+- Live specification: `http://localhost:8000/openapi.json`
+- Swagger UI: `http://localhost:8000/docs`
+- ReDoc: `http://localhost:8000/redoc`
+
+Regenerate the committed file after changing API routes or schemas:
+
+```bash
+uv run python documentation/scripts/export_openapi.py
+```
+
+The test suite asserts that `documentation/openapi.json` matches the live app
+schema.
+
+## Retained command-line interface
+
+The original Typer CLI remains available and shares the same service layer and
+database:
+
+```bash
+uv run python booking.py --help
+uv run python booking.py apartment list
+uv run python booking.py booking list
+```
+
+## Persistence
+
+The SQLite schema is created automatically on first use:
 
 - `apartments(id, name, address, active)`
 - `bookings(id, apartment_id, start_date, end_date, status)`
 
 Dates are stored as ISO strings. Bookings reference apartments through a
-foreign key, and only `active` bookings participate in overlap checks.
-
-## Tests
-
-```bash
-uv run pytest
-```
-
-The suite covers the domain rules, apartment and booking use cases, availability
-search, and the CLI (exit codes, error messages, and output). It currently has
-61 tests.
+foreign key, and only `active` bookings participate in overlap checks. Removing
+an apartment is a soft delete so cancelled bookings remain auditable; active
+bookings must be cancelled first.
 
 ## Project structure
 
 ```text
-booking.py                         CLI entry point
+booking.py                         Retained CLI entry point
 apartment_booking/
+  api.py                           Resource-oriented JSON REST endpoints
+  web.py                           FastAPI app factory, error handlers, health
+  schemas.py                       Pydantic API schemas and examples
+  dependencies.py                  Per-request SQLite service dependency
   cli.py                           Typer commands and table output
   domain.py                        Models, date validation, DateRange overlap
   errors.py                        User-facing exception types
   service.py                       Use cases and business rules
   store.py                         SQLite schema and queries
+frontend/
+  index.html                       Landing page linking to apartments/bookings
+  apartments.html                  Apartment and availability form page
+  bookings.html                    Booking form and filter page
+  common.js                        Shared fetch API and message helpers
+  apartments.js                    Apartments page logic
+  bookings.js                      Bookings page logic
+  style.css                        Frontend styling
+  default.conf                     nginx static serving + API reverse proxy
+  Dockerfile                       nginx image for the static frontend
 documentation/
+  openapi.json                     Generated OpenAPI specification
   domain-concept-map.md            Concept definitions and relationships
   domain-concept-map.png           Generated picture (submission)
   domain-concept-map.svg           Generated vector version
   domain-concept-map.dot           Generated Graphviz source
   scripts/generate_concept_map.py  Small script that draws the map
-tests/                             pytest suite
-Dockerfile                         Python 3.14 + locked dependencies
-docker-compose.yml                 CLI service with a persistent SQLite volume
+  scripts/export_openapi.py        Exports documentation/openapi.json
+tests/                             pytest suite (domain, service, CLI, API, static)
+Dockerfile                         API image: Python 3.14 + locked dependencies
+docker-compose.yml                 nginx web service + FastAPI api service + SQLite volume
 docker-entrypoint.sh               Data-directory setup and privilege drop
 ```
 
 ## Assumptions
 
-- The application is a single-user local backend; there is no authentication or
+- The application is a single-user local web app; there is no authentication or
   user management yet.
 - Past dates are accepted because the system is a general booking backend and
-  the course exercises may use fixed dates.
+  course exercises may use fixed dates.
 - Removing an apartment is a soft delete so cancelled bookings remain
   auditable. Active bookings must be cancelled first.

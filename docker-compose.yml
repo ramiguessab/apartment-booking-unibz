@@ -1,14 +1,36 @@
 name: apartment-booking
 
 services:
-  booking:
+  api:
     build:
       context: .
-    image: apartment-booking:local
+    image: apartment-booking-api:local
     environment:
       APARTMENT_BOOKING_DB: /data/booking.db
     volumes:
       - booking-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  web:
+    build:
+      context: ./frontend
+    image: apartment-booking-web:local
+    ports:
+      - "8000:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   booking-data:

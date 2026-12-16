@@ -1,0 +1,1220 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Apartment Booking API",
+    "description": "Resource-oriented REST API for managing apartments and bookings, including availability search with half-open date ranges.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/apartments": {
+      "get": {
+        "tags": [
+          "apartments"
+        ],
+        "summary": "List or search apartments",
+        "description": "List active apartments. Supplying both `available_from` and `available_to` returns only apartments with no active booking overlapping the half-open date range `[available_from, available_to)`.",
+        "operationId": "list_apartments_api_apartments_get",
+        "parameters": [
+          {
+            "name": "available_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Start of the availability search (YYYY-MM-DD).",
+              "examples": [
+                "2026-07-05"
+              ],
+              "title": "Available From"
+            },
+            "description": "Start of the availability search (YYYY-MM-DD)."
+          },
+          {
+            "name": "available_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End of the availability search (YYYY-MM-DD).",
+              "examples": [
+                "2026-07-08"
+              ],
+              "title": "Available To"
+            },
+            "description": "End of the availability search (YYYY-MM-DD)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApartmentOut"
+                  },
+                  "title": "Response List Apartments Api Apartments Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "apartments"
+        ],
+        "summary": "Add an apartment",
+        "operationId": "create_apartment_api_apartments_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApartmentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApartmentOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/apartments/{apartment_id}": {
+      "get": {
+        "tags": [
+          "apartments"
+        ],
+        "summary": "View an apartment",
+        "operationId": "get_apartment_api_apartments__apartment_id__get",
+        "parameters": [
+          {
+            "name": "apartment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Apartment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApartmentOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource does not exist.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Apartment 99 not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "apartments"
+        ],
+        "summary": "Update an apartment",
+        "operationId": "update_apartment_api_apartments__apartment_id__patch",
+        "parameters": [
+          {
+            "name": "apartment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Apartment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApartmentUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApartmentOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource does not exist.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Apartment 99 not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "apartments"
+        ],
+        "summary": "Remove an apartment",
+        "description": "Soft-delete an apartment so its booking history stays readable. Active bookings must be cancelled first.",
+        "operationId": "remove_apartment_api_apartments__apartment_id__delete",
+        "parameters": [
+          {
+            "name": "apartment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Apartment Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource does not exist.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Apartment 99 not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The operation conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "conflict",
+                    "message": "Apartment 1 is already booked from 2026-07-01 to 2026-07-10 (booking 1)."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "List bookings",
+        "operationId": "list_bookings_api_bookings_get",
+        "parameters": [
+          {
+            "name": "apartment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only return bookings for this apartment.",
+              "title": "Apartment Id"
+            },
+            "description": "Only return bookings for this apartment."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filter by status: active, cancelled, or all.",
+              "examples": [
+                "all"
+              ],
+              "default": "all",
+              "title": "Status"
+            },
+            "description": "Filter by status: active, cancelled, or all."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookingOut"
+                  },
+                  "title": "Response List Bookings Api Bookings Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource does not exist.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Apartment 99 not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Create a booking",
+        "description": "Create an active booking. Overlaps with another active booking for the same apartment are rejected with 409.",
+        "operationId": "create_booking_api_bookings_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource does not exist.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Apartment 99 not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The operation conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "conflict",
+                    "message": "Apartment 1 is already booked from 2026-07-01 to 2026-07-10 (booking 1)."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{booking_id}": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "View a booking",
+        "operationId": "get_booking_api_bookings__booking_id__get",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource does not exist.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Apartment 99 not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Change booking dates",
+        "operationId": "change_booking_api_bookings__booking_id__patch",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource does not exist.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Apartment 99 not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The operation conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "conflict",
+                    "message": "Apartment 1 is already booked from 2026-07-01 to 2026-07-10 (booking 1)."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{booking_id}/cancel": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Cancel a booking",
+        "description": "Cancel an active booking and keep it for history. Cancelling an already cancelled booking returns 409.",
+        "operationId": "cancel_booking_api_bookings__booking_id__cancel_post",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid or incomplete input.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "validation_error",
+                    "message": "The apartment name must not be empty."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource does not exist.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Apartment 99 not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The operation conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "conflict",
+                    "message": "Apartment 1 is already booked from 2026-07-01 to 2026-07-10 (booking 1)."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "API index",
+        "description": "Return API metadata and links to the main resources.",
+        "operationId": "api_index_api_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiIndexResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Health check",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApartmentCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Apartment name."
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "Street address."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "ApartmentCreate",
+        "description": "Fields needed to add an apartment.",
+        "examples": [
+          {
+            "address": "Via Roma 1, Bolzano",
+            "name": "Sunny Loft"
+          }
+        ]
+      },
+      "ApartmentOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Unique apartment identifier."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Apartment name.",
+            "examples": [
+              "Sunny Loft"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "Street address.",
+            "examples": [
+              "Via Roma 1, Bolzano"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "address"
+        ],
+        "title": "ApartmentOut",
+        "description": "An active apartment in the catalogue.",
+        "examples": [
+          {
+            "address": "Via Roma 1, Bolzano",
+            "id": 1,
+            "name": "Sunny Loft"
+          }
+        ]
+      },
+      "ApartmentUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "New apartment name."
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "New street address."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ApartmentUpdate",
+        "description": "Fields to change on an apartment; at least one is required.",
+        "examples": [
+          {
+            "name": "Sunny Studio"
+          }
+        ]
+      },
+      "ApiIndexResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "API name."
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "API version."
+          },
+          "documentation": {
+            "type": "string",
+            "title": "Documentation",
+            "description": "Swagger UI path."
+          },
+          "openapi": {
+            "type": "string",
+            "title": "Openapi",
+            "description": "OpenAPI JSON path."
+          },
+          "resources": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Resources",
+            "description": "Main resource collection paths."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "documentation",
+          "openapi",
+          "resources"
+        ],
+        "title": "ApiIndexResponse",
+        "description": "Entry point describing the API and its main resources.",
+        "examples": [
+          {
+            "documentation": "/docs",
+            "name": "Apartment Booking API",
+            "openapi": "/openapi.json",
+            "resources": {
+              "apartments": "/api/apartments",
+              "bookings": "/api/bookings"
+            },
+            "version": "1.0.0"
+          }
+        ]
+      },
+      "BookingCreate": {
+        "properties": {
+          "apartment_id": {
+            "type": "integer",
+            "title": "Apartment Id",
+            "description": "Apartment to book."
+          },
+          "start_date": {
+            "type": "string",
+            "title": "Start Date",
+            "description": "Check-in date in strict YYYY-MM-DD format.",
+            "examples": [
+              "2026-07-01"
+            ]
+          },
+          "end_date": {
+            "type": "string",
+            "title": "End Date",
+            "description": "Check-out date in strict YYYY-MM-DD format.",
+            "examples": [
+              "2026-07-10"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "apartment_id",
+          "start_date",
+          "end_date"
+        ],
+        "title": "BookingCreate",
+        "description": "Fields needed to create a booking.",
+        "examples": [
+          {
+            "apartment_id": 1,
+            "end_date": "2026-07-10",
+            "start_date": "2026-07-01"
+          }
+        ]
+      },
+      "BookingOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Unique booking identifier."
+          },
+          "apartment_id": {
+            "type": "integer",
+            "title": "Apartment Id",
+            "description": "Booked apartment identifier."
+          },
+          "apartment_name": {
+            "type": "string",
+            "title": "Apartment Name",
+            "description": "Booked apartment name."
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date",
+            "description": "Check-in date (inclusive)."
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date",
+            "description": "Check-out date (exclusive)."
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Booking status: active or cancelled.",
+            "examples": [
+              "active"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "apartment_id",
+          "apartment_name",
+          "start_date",
+          "end_date",
+          "status"
+        ],
+        "title": "BookingOut",
+        "description": "A booking, including cancelled bookings kept for history.",
+        "examples": [
+          {
+            "apartment_id": 1,
+            "apartment_name": "Sunny Loft",
+            "end_date": "2026-07-10",
+            "id": 1,
+            "start_date": "2026-07-01",
+            "status": "active"
+          }
+        ]
+      },
+      "BookingUpdate": {
+        "properties": {
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date",
+            "description": "New check-in date in strict YYYY-MM-DD format.",
+            "examples": [
+              "2026-07-02"
+            ]
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date",
+            "description": "New check-out date in strict YYYY-MM-DD format.",
+            "examples": [
+              "2026-07-12"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BookingUpdate",
+        "description": "Fields to change on an active booking; at least one is required.",
+        "examples": [
+          {
+            "end_date": "2026-07-12"
+          }
+        ]
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Error category.",
+            "examples": [
+              "conflict"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Human-readable explanation.",
+            "examples": [
+              "Apartment 1 is already booked from 2026-07-01 to 2026-07-10 (booking 1)."
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail",
+        "description": "Machine-friendly error code and human-readable message."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "description": "Standard error envelope used by the JSON API.",
+        "examples": [
+          {
+            "error": {
+              "code": "not_found",
+              "message": "Apartment 99 not found."
+            }
+          }
+        ]
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "examples": [
+              "ok"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse",
+        "description": "Simple liveness response."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

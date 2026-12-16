@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dolomiti Stay · Apartment Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="side-rail">
+      <a class="brand" href="/">
+        <span class="trail-mark" aria-hidden="true"></span>
+        <span class="brand-copy">
+          <span class="brand-name">Dolomiti Stay</span>
+          <span class="brand-sub">Bolzano apartment ledger</span>
+        </span>
+      </a>
+      <nav class="rail-nav" aria-label="Main navigation">
+        <a class="rail-link" href="/apartments">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10M9.5 19.5v-5h5v5"/></svg>
+          <span>Apartments</span>
+        </a>
+        <a class="rail-link" href="/bookings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="1.5"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17M8 14h3M8 17h6"/></svg>
+          <span>Bookings</span>
+        </a>
+        <a class="rail-link rail-link--quiet" href="/docs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6 3.5 12l5 6M15.5 6l5 6-5 6M13.5 4.5l-3 15"/></svg>
+          <span>API reference</span>
+        </a>
+      </nav>
+      <p class="rail-foot">South Tyrol guest ledger</p>
+    </aside>
+
+    <main class="page-frame">
+      <header class="home-hero">
+        <div class="hero-copy">
+          <h1>Rooms in the mountains, kept in order.</h1>
+          <p>Manage the apartment catalogue and guest stays for Bolzano in one place.</p>
+        </div>
+        <div class="hero-marker" aria-hidden="true"></div>
+      </header>
+
+      <section class="home-grid" aria-label="Workspaces">
+        <a class="home-tile home-tile--apartments" href="/apartments">
+          <span class="tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10M9.5 19.5v-5h5v5"/></svg>
+          </span>
+          <h2>Apartments</h2>
+          <p>Check open dates, add a new place, and keep the catalogue current.</p>
+          <span class="tile-action">Open apartments</span>
+        </a>
+        <a class="home-tile home-tile--bookings" href="/bookings">
+          <span class="tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="1.5"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17M8 14h3M8 17h6"/></svg>
+          </span>
+          <h2>Bookings</h2>
+          <p>Review stays, filter by apartment, change dates, or cancel a booking.</p>
+          <span class="tile-action">Open bookings</span>
+        </a>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -27,5 +27,8 @@ RUN chmod 755 /usr/local/bin/docker-entrypoint.sh \
     && mkdir -p /data \
     && chown -Rh 10001:10001 /app /data
 
+EXPOSE 8000
+
+# API-only image; the static frontend is served by the nginx image in frontend/.
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["--help"]
+CMD ["uvicorn", "apartment_booking.web:app", "--host", "0.0.0.0", "--port", "8000"]
