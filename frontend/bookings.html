@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookings · Dolomiti Stay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="side-rail">
+      <a class="brand" href="/">
+        <span class="trail-mark" aria-hidden="true"></span>
+        <span class="brand-copy">
+          <span class="brand-name">Dolomiti Stay</span>
+          <span class="brand-sub">Bolzano apartment ledger</span>
+        </span>
+      </a>
+      <nav class="rail-nav" aria-label="Main navigation">
+        <a class="rail-link" href="/apartments">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10M9.5 19.5v-5h5v5"/></svg>
+          <span>Apartments</span>
+        </a>
+        <a class="rail-link" href="/bookings" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="1.5"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17M8 14h3M8 17h6"/></svg>
+          <span>Bookings</span>
+        </a>
+        <a class="rail-link rail-link--quiet" href="/docs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6 3.5 12l5 6M15.5 6l5 6-5 6M13.5 4.5l-3 15"/></svg>
+          <span>API reference</span>
+        </a>
+      </nav>
+      <p class="rail-foot">South Tyrol guest ledger</p>
+    </aside>
+
+    <main class="page-frame">
+      <header class="page-intro">
+        <h1>Keep every stay in order</h1>
+        <p class="lede">Review guest bookings, filter the ledger, and adjust dates without double-booking a room.</p>
+      </header>
+
+      <p id="notice" class="flash flash-success" role="status" hidden></p>
+      <p id="error" class="flash flash-error" role="alert" hidden></p>
+
+      <section class="control-deck" aria-labelledby="filter-heading">
+        <div class="deck-heading">
+          <h2 id="filter-heading">Filter the ledger</h2>
+          <p class="deck-hint">Narrow the list by apartment or booking status.</p>
+        </div>
+        <form id="booking-filter-form" class="inline-form">
+          <label>
+            Apartment
+            <select name="apartment_id" id="filter-apartment">
+              <option value="">All apartments</option>
+            </select>
+          </label>
+          <label>
+            Status
+            <select name="status" id="filter-status">
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+          <div class="form-actions">
+            <button type="submit">Apply filters</button>
+            <button type="button" id="clear-booking-filter" class="secondary" hidden>Clear filters</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="split-layout">
+        <section class="ledger-panel" aria-labelledby="booking-ledger-heading">
+          <div class="panel-heading">
+            <h2 id="booking-ledger-heading">Booking ledger</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Apartment</th>
+                  <th scope="col">From</th>
+                  <th scope="col">To</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bookings-table-body">
+                <tr><td colspan="6" class="empty">Loading bookings…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="form-stack" aria-label="Booking forms">
+          <section class="form-panel">
+            <h2>Create a booking</h2>
+            <form id="create-booking-form" class="stack-form">
+              <label>
+                Apartment
+                <select name="apartment_id" id="booking-apartment" required>
+                  <option value="">Select an apartment</option>
+                </select>
+              </label>
+              <label>
+                Check-in date
+                <input type="date" name="start_date" required>
+              </label>
+              <label>
+                Check-out date
+                <input type="date" name="end_date" required>
+              </label>
+              <button type="submit">Create booking</button>
+            </form>
+            <p id="no-apartments-hint" class="hint" hidden>
+              No apartments yet. <a href="/apartments">Add an apartment</a> before creating a booking.
+            </p>
+          </section>
+
+          <section class="form-panel form-panel--edit" id="edit-booking-panel" hidden>
+            <h2 id="edit-booking-heading">Edit booking</h2>
+            <p id="edit-booking-hint" class="hint"></p>
+            <form id="edit-booking-form" class="stack-form">
+              <label>
+                Check-in date
+                <input type="date" name="start_date" id="edit-booking-start" required>
+              </label>
+              <label>
+                Check-out date
+                <input type="date" name="end_date" id="edit-booking-end" required>
+              </label>
+              <div class="button-row">
+                <button type="submit">Save changes</button>
+                <button type="button" id="cancel-edit-booking" class="secondary">Cancel</button>
+              </div>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="/bookings.js"></script>
+</body>
+</html>

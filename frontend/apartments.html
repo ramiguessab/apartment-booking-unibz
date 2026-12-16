@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apartments · Dolomiti Stay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="side-rail">
+      <a class="brand" href="/">
+        <span class="trail-mark" aria-hidden="true"></span>
+        <span class="brand-copy">
+          <span class="brand-name">Dolomiti Stay</span>
+          <span class="brand-sub">Bolzano apartment ledger</span>
+        </span>
+      </a>
+      <nav class="rail-nav" aria-label="Main navigation">
+        <a class="rail-link" href="/apartments" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10M9.5 19.5v-5h5v5"/></svg>
+          <span>Apartments</span>
+        </a>
+        <a class="rail-link" href="/bookings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="1.5"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17M8 14h3M8 17h6"/></svg>
+          <span>Bookings</span>
+        </a>
+        <a class="rail-link rail-link--quiet" href="/docs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6 3.5 12l5 6M15.5 6l5 6-5 6M13.5 4.5l-3 15"/></svg>
+          <span>API reference</span>
+        </a>
+      </nav>
+      <p class="rail-foot">South Tyrol guest ledger</p>
+    </aside>
+
+    <main class="page-frame">
+      <header class="page-intro">
+        <h1>Find your base in Bolzano</h1>
+        <p class="lede">Search open dates, add new places, and keep the apartment catalogue up to date.</p>
+      </header>
+
+      <p id="notice" class="flash flash-success" role="status" hidden></p>
+      <p id="error" class="flash flash-error" role="alert" hidden></p>
+
+      <section class="control-deck" aria-labelledby="search-heading">
+        <div class="deck-heading">
+          <h2 id="search-heading">Check availability</h2>
+          <p class="deck-hint">Dates are half-open, so the check-out day is free for a new check-in.</p>
+        </div>
+        <form id="search-form" class="inline-form">
+          <label>
+            Check-in
+            <input type="date" name="available_from" id="available_from">
+          </label>
+          <label>
+            Check-out
+            <input type="date" name="available_to" id="available_to">
+          </label>
+          <div class="form-actions">
+            <button type="submit">Search availability</button>
+            <button type="button" id="clear-search" class="secondary" hidden>Clear dates</button>
+          </div>
+        </form>
+        <p id="search-summary" class="search-summary" hidden></p>
+      </section>
+
+      <div class="split-layout">
+        <section class="ledger-panel" aria-labelledby="apartment-ledger-heading">
+          <div class="panel-heading">
+            <h2 id="apartment-ledger-heading">Apartment ledger</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Address</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="apartments-table-body">
+                <tr><td colspan="4" class="empty">Loading apartments…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="form-stack" aria-label="Apartment forms">
+          <section class="form-panel">
+            <h2>Add an apartment</h2>
+            <form id="add-apartment-form" class="stack-form">
+              <label>
+                Name
+                <input type="text" name="name" placeholder="Sunny Loft" required>
+              </label>
+              <label>
+                Address
+                <input type="text" name="address" placeholder="Via Roma 1, Bolzano" required>
+              </label>
+              <button type="submit">Add apartment</button>
+            </form>
+          </section>
+
+          <section class="form-panel form-panel--edit" id="edit-apartment-panel" hidden>
+            <h2 id="edit-apartment-heading">Edit apartment</h2>
+            <form id="edit-apartment-form" class="stack-form">
+              <label>
+                Name
+                <input type="text" name="name" id="edit-apartment-name" required>
+              </label>
+              <label>
+                Address
+                <input type="text" name="address" id="edit-apartment-address" required>
+              </label>
+              <div class="button-row">
+                <button type="submit">Save changes</button>
+                <button type="button" id="cancel-edit-apartment" class="secondary">Cancel</button>
+              </div>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="/apartments.js"></script>
+</body>
+</html>
