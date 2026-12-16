@@ -1,0 +1,84 @@
+name: Build and Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          uv run pytest --junitxml=test-results.xml 2>&1 | tee pytest-output.txt
+
+      - name: Add test summary
+        if: always()
+        run: |
+          {
+            echo "## Unit test results"
+            echo '```text'
+            tail -n 40 pytest-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pytest-results
+          path: |
+            test-results.xml
+            pytest-output.txt
+          if-no-files-found: warn
+
+  docker-build:
+    name: Docker build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Add built image summary
+        run: |
+          {
+            echo "## Docker images"
+            echo '```text'
+            docker images --format 'table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.Size}}' \
+              | grep -E '^(REPOSITORY|apartment-booking)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start application
+        run: docker compose up -d --wait
+
+      - name: Smoke-test application
+        run: |
+          curl -fsS http://localhost:8000/health | tee /dev/stderr | grep -q '"status":"ok"'
+          curl -fsS http://localhost:8000/ | grep -q 'Apartment'
+
+      - name: Stop application
+        if: always()
+        run: docker compose down -v
