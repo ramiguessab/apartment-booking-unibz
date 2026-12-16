@@ -1,5 +1,8 @@
 # Apartment Booking
 
+[![Build and Test](https://github.com/ramiguessab/apartment-booking-unibz/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/ramiguessab/apartment-booking-unibz/actions/workflows/build-and-test.yml)
+[![Code Coverage](https://github.com/ramiguessab/apartment-booking-unibz/actions/workflows/coverage.yml/badge.svg)](https://github.com/ramiguessab/apartment-booking-unibz/actions/workflows/coverage.yml)
+
 Web application and resource-oriented REST API for the **apartment booking**
 project case of the Continuous Integration and Delivery course. A static
 HTML/CSS/JavaScript frontend served by nginx calls the FastAPI REST API, so
@@ -124,6 +127,33 @@ uv run pytest
 The suite covers the domain and service rules, the CLI, the JSON REST API,
 static frontend/nginx contract checks, persistence across app instances, and
 OpenAPI specification completeness/parity. It currently has 81 tests.
+
+## Continuous integration
+
+Two GitHub Actions workflows run on every push and pull request:
+
+- **Build and Test** ([`.github/workflows/build-and-test.yml`](.github/workflows/build-and-test.yml)):
+  installs the locked dependencies, runs the unit-test suite, builds both
+  Docker images with `docker compose build`, and smoke-tests the running stack.
+  The pytest output and JUnit XML are uploaded as the `pytest-results`
+  artifact and summarized in the workflow run summary.
+- **Code Coverage** ([`.github/workflows/coverage.yml`](.github/workflows/coverage.yml)):
+  runs the test suite with `pytest-cov` and fails if total statement coverage
+  of `apartment_booking` drops below **95%**. The terminal report, XML, and HTML
+  coverage report are uploaded as the `coverage-report` artifact and
+  summarized in the workflow run summary.
+
+Run the same checks locally:
+
+```bash
+uv sync
+uv run pytest --junitxml=test-results.xml
+uv run pytest --cov=apartment_booking --cov-report=term-missing --cov-fail-under=95
+docker compose build
+```
+
+Workflow status is shown by the badges at the top of this README and under the
+repository's **Actions** tab.
 
 ## Static frontend
 
