@@ -1,4 +1,4 @@
-"""Resource-oriented JSON API for apartments and bookings."""
+"""Resource-oriented JSON endpoints for apartments and availability search."""
 
 from __future__ import annotations
 
@@ -6,26 +6,21 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from .dependencies import get_service
-from .domain import parse_iso_date
-from .errors import ValidationError
-from .schemas import (
+from services.apartments.service import ApartmentsService
+from .dependencies import get_apartments_service
+from common.domain import parse_iso_date
+from common.errors import ValidationError
+from common.schemas import (
     ApartmentCreate,
     ApartmentOut,
     ApartmentUpdate,
-    BookingCreate,
-    BookingOut,
-    BookingUpdate,
     ErrorResponse,
 )
-from .service import BookingService
 
-router= APIRouter(prefix="/api")
+router = APIRouter(prefix="/api")
 apartments_router = APIRouter(prefix="/apartments", tags=["apartments"])
-bookings_router = APIRouter(prefix="/bookings", tags=["bookings"])
-
 router.include_router(apartments_router)
-router.include_router(bookings_router)
+
 
 def _error_response(description: str, example: dict[str, object]) -> dict:
     return {
@@ -68,7 +63,7 @@ CONFLICT_RESPONSE = _error_response(
     },
 )
 
-ServiceDep = Annotated[BookingService, Depends(get_service)]
+ServiceDep = Annotated[ApartmentsService, Depends(get_apartments_service)]
 
 
 def _apartment_out(apartment) -> ApartmentOut:
@@ -76,17 +71,6 @@ def _apartment_out(apartment) -> ApartmentOut:
         id=apartment.id,
         name=apartment.name,
         address=apartment.address,
-    )
-
-
-def _booking_out(booking) -> BookingOut:
-    return BookingOut(
-        id=booking.id,
-        apartment_id=booking.apartment_id,
-        apartment_name=booking.apartment_name,
-        start_date=booking.start_date,
-        end_date=booking.end_date,
-        status=booking.status.value,
     )
 
 
@@ -207,126 +191,3 @@ def remove_apartment(
 ) -> Response:
     service.remove_apartment(apartment_id)
     return Response(status_code=204)
-
-
-@bookings_router.get(
-    "",
-    response_model=list[BookingOut],
-    summary="List bookings",
-    responses={
-        400: VALIDATION_RESPONSE,
-        404: NOT_FOUND_RESPONSE,
-    },
-)
-def list_bookings(
-    service: ServiceDep,
-    apartment_id: Annotated[
-        int | None,
-        Query(description="Only return bookings for this apartment."),
-    ] = None,
-    status: Annotated[
-        str,
-        Query(
-            description="Filter by status: active, cancelled, or all.",
-            examples=["all"],
-        ),
-    ] = "all",
-) -> list[BookingOut]:
-    bookings = service.list_bookings(
-        apartment_id=apartment_id,
-        status=status,
-    )
-    return [_booking_out(booking) for booking in bookings]
-
-
-@bookings_router.post(
-    "",
-    response_model=BookingOut,
-    status_code=201,
-    summary="Create a booking",
-    description=(
-        "Create an active booking. Overlaps with another active booking for "
-        "the same apartment are rejected with 409."
-    ),
-    responses={
-        400: VALIDATION_RESPONSE,
-        404: NOT_FOUND_RESPONSE,
-        409: CONFLICT_RESPONSE,
-    },
-)
-def create_booking(
-    payload: BookingCreate,
-    response: Response,
-    service: ServiceDep,
-) -> BookingOut:
-    start = parse_iso_date(payload.start_date, "start_date")
-    end = parse_iso_date(payload.end_date, "end_date")
-    booking = service.create_booking(payload.apartment_id, start, end)
-    response.headers["Location"] = f"/api/bookings/{booking.id}"
-    return _booking_out(booking)
-
-
-@bookings_router.get(
-    "/{booking_id}",
-    response_model=BookingOut,
-    summary="View a booking",
-    responses={
-        400: VALIDATION_RESPONSE,
-        404: NOT_FOUND_RESPONSE,
-    },
-)
-def get_booking(
-    booking_id: int,
-    service: ServiceDep,
-) -> BookingOut:
-    return _booking_out(service.get_booking(booking_id))
-
-
-@bookings_router.patch(
-    "/{booking_id}",
-    response_model=BookingOut,
-    summary="Change booking dates",
-    responses={
-        400: VALIDATION_RESPONSE,
-        404: NOT_FOUND_RESPONSE,
-        409: CONFLICT_RESPONSE,
-    },
-)
-def change_booking(
-    booking_id: int,
-    payload: BookingUpdate,
-    service: ServiceDep,
-) -> BookingOut:
-    start = (
-        parse_iso_date(payload.start_date, "start_date")
-        if payload.start_date is not None
-        else None
-    )
-    end = (
-        parse_iso_date(payload.end_date, "end_date")
-        if payload.end_date is not None
-        else None
-    )
-    booking = service.change_booking(booking_id, start=start, end=end)
-    return _booking_out(booking)
-
-
-@bookings_router.post(
-    "/{booking_id}/cancel",
-    response_model=BookingOut,
-    summary="Cancel a booking",
-    description=(
-        "Cancel an active booking and keep it for history. Cancelling an "
-        "already cancelled booking returns 409."
-    ),
-    responses={
-        400: VALIDATION_RESPONSE,
-        404: NOT_FOUND_RESPONSE,
-        409: CONFLICT_RESPONSE,
-    },
-)
-def cancel_booking(
-    booking_id: int,
-    service: ServiceDep,
-) -> BookingOut:
-    return _booking_out(service.cancel_booking(booking_id))

@@ -107,14 +107,13 @@ select:focus-visible {
 .trail-mark {
   flex: 0 0 auto;
   width: 26px;
-  height: 38px;
+  height: 23px;
   border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
   background: linear-gradient(
-    to bottom,
-    var(--trail) 0 27%,
-    #f8f5ec 27% 73%,
-    var(--trail) 73% 100%
+    to right,
+    green 0 33%,
+    white 33% 66%,
+    red 66% 100%
   );
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
 }

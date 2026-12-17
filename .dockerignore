@@ -8,7 +8,6 @@
 htmlcov
 *.db
 tests
-documentation
 frontend
 01-Introduction.md
 README.md

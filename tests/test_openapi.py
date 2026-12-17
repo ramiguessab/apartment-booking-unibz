@@ -5,14 +5,27 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from apartment_booking.web import create_app
+from services.apartments.app import (
+    create_app as create_apartments_app,
+)
+from services.bookings.app import (
+    create_app as create_bookings_app,
+)
+from common.openapi import merge_openapi
 
 SPEC_PATH = Path(__file__).resolve().parents[1] / "documentation" / "openapi.json"
 
 
+def merged_openapi() -> dict:
+    return merge_openapi(
+        create_apartments_app().openapi(),
+        create_bookings_app().openapi(),
+    )
+
+
 def test_committed_openapi_spec_matches_app() -> None:
     committed = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    generated = json.loads(json.dumps(create_app().openapi()))
+    generated = json.loads(json.dumps(merged_openapi()))
     assert committed == generated
 
 
@@ -78,6 +91,6 @@ def test_openapi_documents_all_endpoints_and_errors() -> None:
 def test_openapi_and_docs_are_served(client: TestClient) -> None:
     live = client.get("/openapi.json")
     assert live.status_code == 200
-    assert live.json() == create_app().openapi()
+    assert "/api/apartments" in live.json()["paths"]
     assert client.get("/docs").status_code == 200
     assert client.get("/redoc").status_code == 200

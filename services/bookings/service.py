@@ -1,18 +1,13 @@
-"""Application service: the use cases behind the command-line API."""
+"""Application service for bookings."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 
-from .domain import (
-    Apartment,
-    Booking,
-    BookingStatus,
-    DateRange,
-    validate_text,
-)
-from .errors import ConflictError, NotFoundError, ValidationError
-from .store import Store
+from services.bookings.store import BookingsStore
+from common.domain import Booking, BookingStatus, DateRange
+from common.errors import ConflictError, NotFoundError, ValidationError
 
 VALID_STATUS_FILTERS = {
     BookingStatus.ACTIVE.value,
@@ -21,71 +16,22 @@ VALID_STATUS_FILTERS = {
 }
 
 
-class BookingService:
-    """Coordinates validation, business rules, and persistence."""
+class BookingsService:
+    """Validates booking rules against the local apartment projection."""
 
-    def __init__(self, store: Store) -> None:
-        self.store = store
-
-    # ------------------------------------------------------------------
-    # Apartments
-    # ------------------------------------------------------------------
-    def list_apartments(self) -> list[Apartment]:
-        return self.store.list_apartments()
-
-    def get_apartment(self, apartment_id: int) -> Apartment:
-        apartment = self.store.get_apartment(apartment_id)
-        if apartment is None:
-            raise NotFoundError(f"Apartment {apartment_id} not found.")
-        return apartment
-
-    def add_apartment(self, name: str, address: str) -> Apartment:
-        return self.store.add_apartment(
-            validate_text(name, "apartment name"),
-            validate_text(address, "address"),
-        )
-
-    def update_apartment(
+    def __init__(
         self,
-        apartment_id: int,
+        store: BookingsStore,
         *,
-        name: str | None = None,
-        address: str | None = None,
-    ) -> Apartment:
-        if name is None and address is None:
-            raise ValidationError(
-                "Provide at least one of name or address to update."
-            )
+        on_change: Callable[[], object] | None = None,
+    ) -> None:
+        self.store = store
+        self._on_change = on_change
 
-        if self.store.get_apartment(apartment_id) is None:
-            raise NotFoundError(f"Apartment {apartment_id} not found.")
+    def _changed(self) -> None:
+        if self._on_change is not None:
+            self._on_change()
 
-        updated = self.store.update_apartment(
-            apartment_id,
-            name=validate_text(name, "apartment name") if name is not None else None,
-            address=validate_text(address, "address") if address is not None else None,
-        )
-        if updated is None:
-            raise NotFoundError(f"Apartment {apartment_id} not found.")
-        return updated
-
-    def remove_apartment(self, apartment_id: int) -> None:
-        if self.store.get_apartment(apartment_id) is None:
-            raise NotFoundError(f"Apartment {apartment_id} not found.")
-        if self.store.has_active_bookings(apartment_id):
-            raise ConflictError(
-                f"Apartment {apartment_id} has active bookings; "
-                "cancel them before removing it."
-            )
-        if not self.store.remove_apartment(apartment_id):
-            raise NotFoundError(f"Apartment {apartment_id} not found.")
-
-    def search_apartments(self, start: date, end: date) -> list[Apartment]:
-        return self.store.list_available_apartments(DateRange(start, end))
-
-    # ------------------------------------------------------------------
-    # Bookings
-    # ------------------------------------------------------------------
     def get_booking(self, booking_id: int) -> Booking:
         booking = self.store.get_booking(booking_id)
         if booking is None:
@@ -111,9 +57,7 @@ class BookingService:
         ):
             raise NotFoundError(f"Apartment {apartment_id} not found.")
 
-        status_filter = (
-            None if status == "all" else BookingStatus(status)
-        )
+        status_filter = None if status == "all" else BookingStatus(status)
         return self.store.list_bookings(
             apartment_id=apartment_id,
             status=status_filter,
@@ -136,7 +80,9 @@ class BookingService:
                 f"{overlapping.end_date.isoformat()} "
                 f"(booking {overlapping.id})."
             )
-        return self.store.add_booking(apartment_id, date_range)
+        booking = self.store.add_booking(apartment_id, date_range)
+        self._changed()
+        return booking
 
     def change_booking(
         self,
@@ -179,6 +125,7 @@ class BookingService:
             raise ConflictError(
                 f"Booking {booking_id} is cancelled and cannot be changed."
             )
+        self._changed()
         return updated
 
     def cancel_booking(self, booking_id: int) -> Booking:
@@ -191,4 +138,5 @@ class BookingService:
         cancelled = self.store.cancel_booking(booking_id)
         if cancelled is None:
             raise ConflictError(f"Booking {booking_id} is already cancelled.")
+        self._changed()
         return cancelled

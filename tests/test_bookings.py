@@ -4,9 +4,9 @@ from datetime import date
 
 import pytest
 
-from apartment_booking.domain import BookingStatus
-from apartment_booking.errors import ConflictError, NotFoundError, ValidationError
-from apartment_booking.service import BookingService
+from common.domain import BookingStatus
+from common.errors import ConflictError, NotFoundError, ValidationError
+from cli.service import BookingService
 
 
 def test_create_and_list_booking(service: BookingService) -> None:

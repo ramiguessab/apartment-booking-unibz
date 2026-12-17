@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-from apartment_booking.errors import ValidationError
-from apartment_booking.service import BookingService
+from common.errors import ValidationError
+from cli.service import BookingService
 
 
 def test_search_returns_all_active_apartments_when_free(

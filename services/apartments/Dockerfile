@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1
 
+# Apartments service image: Python 3.14, locked dependencies, shared common
+# code, and the apartments package (this folder).
 FROM python:3.14-slim
 
 # Use the uv binary from the official image to install the locked dependencies.
@@ -9,6 +11,7 @@ ENV PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     PATH="/app/.venv/bin:$PATH" \
+    PYTHONPATH=/app \
     APARTMENT_BOOKING_DB=/data/booking.db
 
 WORKDIR /app
@@ -17,8 +20,9 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-COPY booking.py ./
-COPY apartment_booking ./apartment_booking
+COPY common/*.py ./common/
+COPY services/__init__.py ./services/__init__.py
+COPY services/apartments/*.py ./services/apartments/
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # Run as UID/GID 10001. The entrypoint starts as root only to make a freshly
@@ -29,6 +33,5 @@ RUN chmod 755 /usr/local/bin/docker-entrypoint.sh \
 
 EXPOSE 8000
 
-# API-only image; the static frontend is served by the nginx image in frontend/.
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["uvicorn", "apartment_booking.web:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "services.apartments.app:app", "--host", "0.0.0.0", "--port", "8000"]

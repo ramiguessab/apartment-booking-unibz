@@ -1,22 +1,44 @@
 name: apartment-booking
 
+x-api-common: &api-common
+  environment:
+    APARTMENT_BOOKING_DB: /data/booking.db
+    APARTMENT_BOOKING_AMQP_URL: amqp://booking:booking@rabbitmq:5672/%2F
+  volumes:
+    - booking-data:/data
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+      ]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+    start_period: 3s
+
 services:
-  api:
+  gateway:
     build:
       context: .
-    image: apartment-booking-api:local
-    environment:
-      APARTMENT_BOOKING_DB: /data/booking.db
-    volumes:
-      - booking-data:/data
+      dockerfile: gateway/Dockerfile
+    image: apartment-booking-gateway:local
+    ports:
+      - "8000:80"
+    depends_on:
+      web:
+        condition: service_started
+      apartments-api:
+        condition: service_healthy
+      bookings-api:
+        condition: service_healthy
     healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
-        ]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -26,11 +48,66 @@ services:
     build:
       context: ./frontend
     image: apartment-booking-web:local
-    ports:
-      - "8000:80"
-    depends_on:
-      api:
-        condition: service_healthy
+
+  apartments-api:
+    <<: *api-common
+    build:
+      context: .
+      dockerfile: services/apartments/Dockerfile
+    image: apartment-booking-apartments:local
+    command:
+      [
+        "uvicorn",
+        "services.apartments.app:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
+
+  bookings-api:
+    <<: *api-common
+    build:
+      context: .
+      dockerfile: services/bookings/Dockerfile
+    image: apartment-booking-bookings:local
+    command:
+      [
+        "uvicorn",
+        "services.bookings.app:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
+
+  # Retained CLI, started explicitly:
+  #   docker compose run --rm cli apartment list
+  cli:
+    profiles: ["cli"]
+    build:
+      context: .
+      dockerfile: cli/Dockerfile
+    image: apartment-booking-cli:local
+    environment:
+      APARTMENT_BOOKING_DB: /data/booking.db
+    volumes:
+      - booking-data:/data
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: booking
+      RABBITMQ_DEFAULT_PASS: booking
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
 volumes:
   booking-data:
+  rabbitmq-data:
