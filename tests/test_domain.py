@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-from apartment_booking.domain import DateRange, parse_iso_date
-from apartment_booking.errors import ValidationError
+from common.domain import DateRange, parse_iso_date
+from common.errors import ValidationError
 
 
 def test_half_open_ranges_can_touch() -> None:

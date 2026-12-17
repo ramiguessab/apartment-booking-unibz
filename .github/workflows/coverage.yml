@@ -29,7 +29,9 @@ jobs:
         run: |
           set -o pipefail
           uv run pytest \
-            --cov=apartment_booking \
+            --cov=common \
+            --cov=services \
+            --cov=cli \
             --cov-report=term-missing \
             --cov-report=xml:coverage.xml \
             --cov-report=html:htmlcov \

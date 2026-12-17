@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-from apartment_booking.errors import ConflictError, NotFoundError, ValidationError
-from apartment_booking.service import BookingService
+from common.errors import ConflictError, NotFoundError, ValidationError
+from cli.service import BookingService
 
 
 def test_add_and_list_apartments(service: BookingService) -> None:

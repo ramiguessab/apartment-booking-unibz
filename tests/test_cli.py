@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
-from apartment_booking.cli import app
+from cli.cli import app
 
 runner = CliRunner()
 
@@ -275,3 +276,18 @@ def test_unknown_apartment_exits_nonzero(cli_database: Path) -> None:
     )
     assert result.exit_code == 1
     assert "not found" in output_of(result)
+
+
+def test_module_entrypoint_runs_typer_app(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import runpy
+
+    from cli import cli as cli_module
+
+    calls: list[bool] = []
+    monkeypatch.setattr(cli_module, "app", lambda: calls.append(True))
+
+    runpy.run_module("cli", run_name="__main__")
+
+    assert calls == [True]

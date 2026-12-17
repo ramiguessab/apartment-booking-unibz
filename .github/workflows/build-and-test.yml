@@ -59,7 +59,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Build Docker images
-        run: docker compose build
+        run: docker compose --profile cli build
 
       - name: Add built image summary
         run: |
@@ -74,10 +74,8 @@ jobs:
       - name: Start application
         run: docker compose up -d --wait
 
-      - name: Smoke-test application
-        run: |
-          curl -fsS http://localhost:8000/health | tee /dev/stderr | grep -q '"status":"ok"'
-          curl -fsS http://localhost:8000/ | grep -q 'Apartment'
+      - name: Smoke-test application through gateway
+        run: python3 scripts/smoke_test.py
 
       - name: Stop application
         if: always()

@@ -1,8 +1,6 @@
-"""FastAPI application exposing the JSON REST API and health endpoint."""
+"""Shared FastAPI error handling, OpenAPI normalisation, and system routes."""
 
 from __future__ import annotations
-
-from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -10,12 +8,18 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .api import router as api_router
 from .errors import ConflictError, NotFoundError, ValidationError
 from .schemas import ApiIndexResponse, HealthResponse
 
+API_TITLE = "Apartment Booking API"
+API_VERSION = "1.0.0"
+API_DESCRIPTION = (
+    "Resource-oriented REST API for managing apartments and bookings, "
+    "including availability search with half-open date ranges."
+)
 
-def _error_payload(code: str, message: str) -> dict[str, object]:
+
+def error_payload(code: str, message: str) -> dict[str, object]:
     return {"error": {"code": code, "message": message}}
 
 
@@ -32,14 +36,14 @@ def _validation_message(error: RequestValidationError) -> str:
     return "Invalid request: " + "; ".join(messages)
 
 
-def _register_exception_handlers(app: FastAPI) -> None:
+def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(ValidationError)
     async def domain_validation_handler(
         request: Request, exc: ValidationError
     ) -> JSONResponse:
         return JSONResponse(
             status_code=400,
-            content=_error_payload("validation_error", str(exc)),
+            content=error_payload("validation_error", str(exc)),
         )
 
     @app.exception_handler(NotFoundError)
@@ -48,7 +52,7 @@ def _register_exception_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         return JSONResponse(
             status_code=404,
-            content=_error_payload("not_found", str(exc)),
+            content=error_payload("not_found", str(exc)),
         )
 
     @app.exception_handler(ConflictError)
@@ -57,7 +61,7 @@ def _register_exception_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         return JSONResponse(
             status_code=409,
-            content=_error_payload("conflict", str(exc)),
+            content=error_payload("conflict", str(exc)),
         )
 
     @app.exception_handler(RequestValidationError)
@@ -66,7 +70,7 @@ def _register_exception_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         return JSONResponse(
             status_code=400,
-            content=_error_payload(
+            content=error_payload(
                 "validation_error", _validation_message(exc)
             ),
         )
@@ -78,23 +82,11 @@ def _register_exception_handlers(app: FastAPI) -> None:
         code = "not_found" if exc.status_code == 404 else "http_error"
         return JSONResponse(
             status_code=exc.status_code,
-            content=_error_payload(code, str(exc.detail)),
+            content=error_payload(code, str(exc.detail)),
         )
 
 
-def create_app(db_path: str | Path | None = None) -> FastAPI:
-    app = FastAPI(
-        title="Apartment Booking API",
-        version="1.0.0",
-        description=(
-            "Resource-oriented REST API for managing apartments and bookings, "
-            "including availability search with half-open date ranges."
-        ),
-    )
-    app.state.db_path = Path(db_path).expanduser() if db_path is not None else None
-    _register_exception_handlers(app)
-    app.include_router(api_router)
-
+def configure_openapi(app: FastAPI) -> None:
     def custom_openapi() -> dict:
         if app.openapi_schema:
             return app.openapi_schema
@@ -104,11 +96,15 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
             description=app.description,
             routes=app.routes,
         )
-        # Request validation errors are normalized to 400 by the handlers above,
-        # so FastAPI's default 422 responses should not appear in the contract.
+        # Request validation errors are normalised to 400 by the handlers
+        # above, so FastAPI's default 422 responses must not appear.
         normalized_paths: dict[str, dict] = {}
         for path, path_item in schema.get("paths", {}).items():
-            normalized = path[:-1] if path != "/" and path.endswith("/") else path
+            normalized = (
+                path[:-1]
+                if path != "/" and path.endswith("/")
+                else path
+            )
             for operation in path_item.values():
                 if isinstance(operation, dict):
                     operation.get("responses", {}).pop("422", None)
@@ -119,6 +115,19 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
 
     app.openapi = custom_openapi  # type: ignore[method-assign]
 
+
+def add_health_route(app: FastAPI) -> None:
+    @app.get(
+        "/health",
+        response_model=HealthResponse,
+        tags=["system"],
+        summary="Health check",
+    )
+    def health() -> HealthResponse:
+        return HealthResponse(status="ok")
+
+
+def add_api_index_route(app: FastAPI) -> None:
     @app.get(
         "/api",
         response_model=ApiIndexResponse,
@@ -128,8 +137,8 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
     )
     def api_index() -> ApiIndexResponse:
         return ApiIndexResponse(
-            name=app.title,
-            version=app.version,
+            name=API_TITLE,
+            version=API_VERSION,
             documentation="/docs",
             openapi="/openapi.json",
             resources={
@@ -145,17 +154,3 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
     )
     def api_index_slash() -> ApiIndexResponse:
         return api_index()
-
-    @app.get(
-        "/health",
-        response_model=HealthResponse,
-        tags=["system"],
-        summary="Health check",
-    )
-    def health() -> HealthResponse:
-        return HealthResponse(status="ok")
-
-    return app
-
-
-app = create_app()

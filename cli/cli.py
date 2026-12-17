@@ -9,10 +9,10 @@ from typing import Annotated, NoReturn, TypeVar
 
 import typer
 
-from .domain import BookingStatus, parse_iso_date
-from .errors import DomainError, ValidationError
+from common.database import default_db_path
+from common.domain import BookingStatus, parse_iso_date
+from common.errors import DomainError, ValidationError
 from .service import BookingService
-from .store import Store, default_db_path
 
 app = typer.Typer(
     help="Manage apartments and bookings from the command line.",
@@ -35,11 +35,8 @@ T = TypeVar("T")
 
 @contextmanager
 def _service() -> Iterator[BookingService]:
-    store = Store(default_db_path())
-    try:
-        yield BookingService(store)
-    finally:
-        store.close()
+    with BookingService(default_db_path()) as service:
+        yield service
 
 
 def _fail(error: DomainError) -> NoReturn:
